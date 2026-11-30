@@ -1,6 +1,25 @@
-# Shopkeeper Brain
+# ManualSupporter
 
-Shopkeeper Brain imports product manuals and answers questions using the indexed documents and web search. It provides two FastAPI applications and two browser pages for document import and chat.
+ManualSupporter answers product questions with retrieval-augmented generation (RAG). It indexes PDF and Markdown manuals, retrieves relevant passages with Milvus hybrid search and HyDE, and supplements them with web results from a Model Context Protocol (MCP) search tool. Reciprocal rank fusion (RRF) combines the manual results before a BGE reranker scores them alongside the web results.
+
+## Query workflow
+
+```mermaid
+flowchart TD
+    Question["Product question"] --> Identify["Identify the product and rewrite the query"]
+    Identify --> Product{"Product confirmed?"}
+    Product -->|No| Clarify["Ask for a product name or model number"]
+    Product -->|Yes| Hybrid["Milvus hybrid search"]
+    Product -->|Yes| HyDE["HyDE retrieval in Milvus"]
+    Product -->|Yes| Web["DashScope MCP web search"]
+    Hybrid --> RRF["RRF of manual results"]
+    HyDE --> RRF
+    RRF --> Rerank["BGE reranker"]
+    Web --> Rerank
+    Rerank --> Answer["Generate an answer from ranked context"]
+```
+
+Manual import converts PDFs to Markdown when needed, processes referenced images, identifies the product, and stores dense and sparse embeddings for each document chunk in Milvus.
 
 ## Architecture
 
@@ -13,10 +32,8 @@ Shopkeeper Brain imports product manuals and answers questions using the indexed
 | DeepSeek and DashScope MCP | Product identification, query rewriting, web search, and answer generation |
 | MinIO and MongoDB | Uploaded files and images, and chat history |
 
-The import workflow stages the file, converts PDFs to Markdown, processes referenced images, splits the document, identifies its product, and writes the embeddings to Milvus. The query workflow matches product names against the catalog, runs hybrid retrieval and hypothetical-document retrieval alongside web search, then merges and reranks the results before generating an answer.
-
 ```text
-knowledge/
+app/
   api/          FastAPI entry points
   core/         Local paths and service wiring
   front/        Import and chat pages
@@ -36,13 +53,13 @@ Use Python 3.12 and run the following commands from the repository root. Provide
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
-Copy-Item knowledge/.env.example knowledge/.env
-New-Item -ItemType Directory -Force -Path knowledge/temp_data
+Copy-Item app/.env.example app/.env
+New-Item -ItemType Directory -Force -Path app/temp_data
 ```
 
-On macOS or Linux, activate the environment with `source .venv/bin/activate`, copy the configuration with `cp knowledge/.env.example knowledge/.env`, and create the staging directory with `mkdir -p knowledge/temp_data`.
+On macOS or Linux, activate the environment with `source .venv/bin/activate`, copy the configuration with `cp app/.env.example app/.env`, and create the staging directory with `mkdir -p app/temp_data`.
 
-Fill in `knowledge/.env` before starting the applications. The MinerU conversion node uses the hosted HTTP API. The existing `mineru[all]` dependency is for local MinerU tooling and stays in the requirements file. CPU settings are shown in the example. Use the appropriate PyTorch build and update the two BGE device settings if running on a GPU.
+Fill in `app/.env` before starting the applications. The MinerU conversion node uses the hosted HTTP API. The existing `mineru[all]` dependency is for local MinerU tooling and stays in the requirements file. CPU settings are shown in the example. Use the appropriate PyTorch build and update the two BGE device settings if running on a GPU.
 
 | Settings | Purpose |
 | --- | --- |
@@ -57,14 +74,16 @@ Fill in `knowledge/.env` before starting the applications. The MinerU conversion
 
 ## Run locally
 
+Existing checkouts should move their local configuration and staging files to `app/.env` and `app/temp_data/` after upgrading. Keep the existing storage settings to continue using the same data.
+
 Start one server per terminal from the repository root, with the virtual environment activated in both.
 
 ```powershell
-python -m uvicorn knowledge.api.import_router:create_api --factory --host 127.0.0.1 --port 8000
+python -m uvicorn app.api.import_router:create_api --factory --host 127.0.0.1 --port 8000
 ```
 
 ```powershell
-python -m uvicorn knowledge.api.query_router:create_api --factory --host 127.0.0.1 --port 8001
+python -m uvicorn app.api.query_router:create_api --factory --host 127.0.0.1 --port 8001
 ```
 
 | Application | Browser page | API documentation |

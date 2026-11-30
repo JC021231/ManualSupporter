@@ -30,6 +30,6 @@ Thumbs.db
 *.log
 *.log.*
 logs/
-knowledge/temp_data/
-knowledge/test/*.pdf
-knowledge/test/1.3.3
+app/temp_data/
+app/test/*.pdf
+app/test/1.3.3
