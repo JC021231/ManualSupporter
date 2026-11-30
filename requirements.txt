@@ -1,0 +1,30 @@
+# Web API and HTML processing
+beautifulsoup4
+fastapi
+pydantic
+python-dotenv
+python-multipart
+requests
+starlette
+uvicorn
+
+# Workflow, model clients, and retrieval
+FlagEmbedding
+grandalf
+langchain-core
+langchain-deepseek
+langchain-openai
+langchain-text-splitters
+langgraph
+openai
+openai-agents
+sentence-transformers
+torch
+
+# Storage
+minio
+pymilvus[model]
+pymongo
+
+# Existing optional local PDF tooling
+mineru[all]
